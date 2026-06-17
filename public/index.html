@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KeyAuth Management Panel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-card: #1c2333;
+            --bg-card-hover: #212b3f;
+            --bg-input: #0d1117;
+            --border: #30363d;
+            --border-focus: #5865F2;
+            --text-primary: #f0f6fc;
+            --text-secondary: #8b949e;
+            --text-muted: #484f58;
+            --accent: #5865F2;
+            --accent-hover: #4752c4;
+            --accent-glow: rgba(88, 101, 242, 0.15);
+            --green: #3fb950;
+            --green-bg: rgba(63, 185, 80, 0.12);
+            --red: #f85149;
+            --red-bg: rgba(248, 81, 73, 0.12);
+            --orange: #d29922;
+            --orange-bg: rgba(210, 153, 34, 0.12);
+            --blue: #58a6ff;
+            --sidebar-width: 260px;
+            --radius: 10px;
+            --radius-sm: 6px;
+            --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.4);
+            --shadow-lg: 0 8px 24px rgba(0,0,0,0.4);
+        }
+
+        html { font-size: 14px; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        /* ===== Sidebar ===== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            transition: transform 0.3s ease;
+        }
+        .sidebar-brand {
+            padding: 24px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .sidebar-brand h1 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--accent);
+            letter-spacing: -0.5px;
+        }
+        .sidebar-brand p {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        .sidebar-nav {
+            flex: 1;
+            padding: 12px 10px;
+            overflow-y: auto;
+        }
+        .sidebar-nav .nav-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            padding: 12px 10px 6px;
+            font-weight: 600;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 2px;
+            border: 1px solid transparent;
+        }
+        .nav-item:hover {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+        .nav-item.active {
+            background: var(--accent-glow);
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+        .nav-item svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            opacity: 0.7;
+        }
+        .nav-item.active svg { opacity: 1; }
+        .nav-item.danger { color: var(--red); }
+        .nav-item.danger:hover { background: var(--red-bg); }
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+        .sidebar-toggle {
+            display: none;
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 200;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 8px 10px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+        }
+
+        /* ===== Main Content ===== */
+        .main {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 28px 32px;
+            min-height: 100vh;
+        }
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .page-header h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+        .page-header .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 2px;
+        }
+        .page-header .badge {
+            background: var(--green-bg);
+            color: var(--green);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .badge-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .section { display: none; }
+        .section.active { display: block; }
+
+        /* ===== Stats Grid ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            transition: all 0.2s ease;
+        }
+        .stat-card:hover {
+            border-color: var(--accent);
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-1px);
+        }
+        .stat-card .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            font-size: 1.2rem;
+        }
+        .stat-card .stat-value {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+        .stat-card .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        /* ===== Cards ===== */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+        .card:hover { border-color: rgba(88, 101, 242, 0.3); }
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .card-header h3 {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .card-body { padding: 20px; }
+
+        /* ===== Forms ===== */
+        .form-group { margin-bottom: 14px; }
+        .form-group:last-child { margin-bottom: 0; }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .form-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        input, select {
+            width: 100%;
+            padding: 9px 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            font-family: inherit;
+            transition: border-color 0.15s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        input::placeholder { color: var(--text-muted); }
+
+        /* ===== Buttons ===== */
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 0.8rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn-success { background: var(--green); color: #000; }
+        .btn-success:hover { background: #3dbf50; transform: translateY(-1px); }
+        .btn-danger { background: var(--red); color: #fff; }
+        .btn-danger:hover { background: #da3d37; transform: translateY(-1px); }
+        .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+        .btn-outline {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+        }
+        .btn-outline:hover { background: var(--accent-glow); }
+        .btn-sm { padding: 6px 12px; font-size: 0.75rem; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-group { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+        /* ===== Result ===== */
+        .result-box {
+            margin-top: 14px;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 0.8rem;
+            font-family: 'SF Mono', 'Cascadia Code', monospace;
+            line-height: 1.5;
+            display: none;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .result-box.success {
+            display: block;
+            background: var(--green-bg);
+            color: var(--green);
+            border: 1px solid rgba(63, 185, 80, 0.2);
+        }
+        .result-box.error {
+            display: block;
+            background: var(--red-bg);
+            color: var(--red);
+            border: 1px solid rgba(248, 81, 73, 0.2);
+        }
+        .result-box.info {
+            display: block;
+            background: var(--accent-glow);
+            color: var(--accent);
+            border: 1px solid rgba(88, 101, 242, 0.2);
+        }
+
+        /* ===== Toast ===== */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 12px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-weight: 500;
+            box-shadow: var(--shadow-lg);
+            animation: slideIn 0.25s ease, fadeOut 0.3s ease forwards;
+            animation-duration: 0.25s, 0.3s;
+            animation-delay: 0s, 3s;
+            max-width: 380px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .toast-success { background: #1a3d2b; color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+        .toast-error { background: #3d1a1a; color: var(--red); border: 1px solid rgba(248,81,73,0.3); }
+        .toast-info { background: #1a253d; color: var(--blue); border: 1px solid rgba(88,166,255,0.3); }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; transform: translateX(30px); }
+        }
+
+        /* ===== Data Table ===== */
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 12px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+        th {
+            text-align: left;
+            padding: 10px 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 2px solid var(--border);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+        tr:hover td { background: rgba(88, 101, 242, 0.04); }
+        .table-empty {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+        }
+
+        /* ===== Modal ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            z-index: 5000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            max-width: 420px;
+            width: 90%;
+            box-shadow: var(--shadow-lg);
+        }
+        .modal h3 { font-size: 1.1rem; margin-bottom: 8px; }
+        .modal p { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 20px; line-height: 1.5; }
+        .modal .btn-group { justify-content: flex-end; margin-top: 0; }
+
+        /* ===== Spinner ===== */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 900px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .form-row, .form-row-3 { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.open { transform: translateX(0); }
+            .sidebar-toggle { display: block; }
+            .main {
+                margin-left: 0;
+                padding: 20px 16px;
+            }
+            .page-header { flex-direction: column; align-items: flex-start; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+
+        .hidden { display: none !important; }
+        .mt-2 { margin-top: 8px; }
+        .mb-2 { margin-bottom: 8px; }
+        .flex { display: flex; }
+        .items-center { align-items: center; }
+        .gap-2 { gap: 8px; }
+        .text-secondary { color: var(--text-secondary); }
+        .text-sm { font-size: 0.78rem; }
+    </style>
+</head>
+<body>
+
+<button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+
+<!-- ===== Sidebar ===== -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <h1>KeyAuth Panel</h1>
+        <p>Seller Management</p>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-label">General</div>
+        <div class="nav-item active" data-section="dashboard" onclick="switchSection('dashboard')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            Dashboard
+        </div>
+        <div class="nav-item" data-section="config" onclick="switchSection('config')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            Configuration
+        </div>
+        <div class="nav-label">Licenses</div>
+        <div class="nav-item" data-section="activate" onclick="switchSection('activate')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M12 2a10 10 0 110 20 10 10 0 010-20z"/></svg>
+            Activate
+        </div>
+        <div class="nav-item" data-section="add" onclick="switchSection('add')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+            Generate Keys
+        </div>
+        <div class="nav-item" data-section="delete" onclick="switchSection('delete')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+            Delete Key
+        </div>
+        <div class="nav-label">Users</div>
+        <div class="nav-item" data-section="extend" onclick="switchSection('extend')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+            Extend User
+        </div>
+        <div class="nav-item" data-section="ban" onclick="switchSection('ban')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M4.93 4.93l14.14 14.14"/></svg>
+            Ban / Unban
+        </div>
+        <div class="nav-item" data-section="deluser" onclick="switchSection('deluser')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
+            Delete User
+        </div>
+        <div class="nav-label">Data</div>
+        <div class="nav-item" data-section="lookup" onclick="switchSection('lookup')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            Lookup User
+        </div>
+        <div class="nav-item" data-section="allusers" onclick="switchSection('allusers')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+            All Users
+        </div>
+        <div class="nav-item" data-section="allkeys" onclick="switchSection('allkeys')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            All Keys
+        </div>
+        <div class="nav-item" data-section="team" onclick="switchSection('team')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+            Team
+        </div>
+        <div class="nav-item" data-section="hwid" onclick="switchSection('hwid')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><path d="M8 21h8M12 17v4"/></svg>
+            Reset HWID
+        </div>
+    </nav>
+    <div class="sidebar-footer">KeyAuth Panel v2.0</div>
+</aside>
+
+<!-- ===== Main ===== -->
+<main class="main">
+    <div class="page-header">
+        <div>
+            <h2 id="page-title">Dashboard</h2>
+            <p class="subtitle" id="page-subtitle">Overview of your KeyAuth seller account</p>
+        </div>
+        <div class="badge"><span class="badge-dot"></span> Panel Online</div>
+    </div>
+
+    <!-- ===== DASHBOARD ===== -->
+    <div class="section active" id="sec-dashboard">
+        <div class="stats-grid" id="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon" style="background:var(--accent-glow);color:var(--accent);">🔑</div>
+                <div class="stat-value" id="stat-keys">—</div>
+                <div class="stat-label">Total Keys</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background:var(--green-bg);color:var(--green);">👤</div>
+                <div class="stat-value" id="stat-users">—</div>
+                <div class="stat-label">Total Users</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background:var(--orange-bg);color:var(--orange);">⚡</div>
+                <div class="stat-value" id="stat-status">—</div>
+                <div class="stat-label">Seller Status</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background:rgba(88,166,255,0.12);color:var(--blue);">📡</div>
+                <div class="stat-value" id="stat-api">—</div>
+                <div class="stat-label">API Response</div>
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-header"><h3>Quick Actions</h3></div>
+                <div class="card-body">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                        <button class="btn btn-outline btn-sm" onclick="switchSection('activate')">Activate License</button>
+                        <button class="btn btn-outline btn-sm" onclick="switchSection('add')">Generate Keys</button>
+                        <button class="btn btn-outline btn-sm" onclick="switchSection('lookup')">Lookup User</button>
+                        <button class="btn btn-outline btn-sm" onclick="switchSection('allusers')">All Users</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3>Configuration Status</h3></div>
+                <div class="card-body">
+                    <div style="display:flex;flex-direction:column;gap:10px">
+                        <div class="flex items-center gap-2">
+                            <span id="cfg-seller-dot" style="width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block"></span>
+                            <span id="cfg-seller-text" class="text-sm text-secondary">Seller Key: Not Set</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="cfg-log-dot" style="width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block"></span>
+                            <span id="cfg-log-text" class="text-sm text-secondary">Webhook: Not Set</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="cfg-id-dot" style="width:8px;height:8px;border-radius:50%;background:var(--orange);display:inline-block"></span>
+                            <span id="cfg-id-text" class="text-sm text-secondary">ID: Not Configured</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== CONFIGURATION ===== -->
+    <div class="section" id="sec-config">
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-header"><h3>🔐 Panel Settings</h3></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="panel-id">Your Identifier (ID)</label>
+                        <input type="text" id="panel-id" placeholder="e.g. admin123 or Discord server ID">
+                        <p class="text-sm text-secondary mt-2">Used to persist your seller key &amp; settings</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3>🔑 Seller Key</h3></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="sellerkey">Seller Key</label>
+                        <input type="password" id="sellerkey" placeholder="Enter your KeyAuth seller key">
+                    </div>
+                    <button class="btn btn-primary" onclick="setSeller(this)">Save Seller Key</button>
+                    <div id="result-setseller" class="result-box"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3>📡 Webhook Logging</h3></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="log-webhook">Discord Webhook URL</label>
+                        <input type="text" id="log-webhook" placeholder="https://discord.com/api/webhooks/...">
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="setWebhook()">Set Webhook</button>
+                        <button class="btn btn-ghost" onclick="getWebhook()">Get Current</button>
+                    </div>
+                    <div id="result-log" class="result-box"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3>📋 License Mask</h3></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="add-mask-config">Custom License Mask</label>
+                        <input type="text" id="add-mask-config" placeholder="XXXXXX-XXXXXX-XXXXXX-XXXXXX-XXXXXX-XXXXXX">
+                    </div>
+                    <button class="btn btn-ghost" onclick="saveMask()">Save Mask</button>
+                    <div id="result-mask" class="result-box"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ACTIVATE ===== -->
+    <div class="section" id="sec-activate">
+        <div class="card">
+            <div class="card-header"><h3>Activate License</h3></div>
+            <div class="card-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="act-username">Username</label>
+                        <input type="text" id="act-username" placeholder="Enter username">
+                    </div>
+                    <div class="form-group">
+                        <label for="act-password">Password</label>
+                        <input type="password" id="act-password" placeholder="Enter password">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="act-license">License Key</label>
+                    <input type="text" id="act-license" placeholder="Enter license key">
+                </div>
+                <button class="btn btn-success" onclick="activateLicense(this)">Activate License</button>
+                <div id="result-activate" class="result-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ADD KEYS ===== -->
+    <div class="section" id="sec-add">
+        <div class="card">
+            <div class="card-header"><h3>Generate License Keys</h3></div>
+            <div class="card-body">
+                <div class="form-row-3">
+                    <div class="form-group">
+                        <label for="add-expiry">Expiry (days)</label>
+                        <input type="number" id="add-expiry" placeholder="e.g. 30">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-level">Level</label>
+                        <input type="text" id="add-level" placeholder="e.g. 1">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-amount">Amount (max 20)</label>
+                        <input type="number" id="add-amount" placeholder="e.g. 5">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="add-mask">License Mask (optional)</label>
+                    <input type="text" id="add-mask" placeholder="XXXXXX-XXXXXX-XXXXXX-XXXXXX-XXXXXX-XXXXXX">
+                </div>
+                <button class="btn btn-primary" onclick="addLicenses(this)">Generate Keys</button>
+                <div id="result-add" class="result-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== DELETE KEY ===== -->
+    <div class="section" id="sec-delete">
+        <div class="card">
+            <div class="card-header"><h3>Delete License Key</h3></div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="del-license">License Key</label>
+                    <input type="text" id="del-license" placeholder="Enter the license key to delete">
+                </div>
+                <button class="btn btn-danger" onclick="confirmDelete()">Delete Key</button>
+                <div id="result-del" class="result-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== EXTEND ===== -->
+    <div class="section" id="sec-extend">
+        <div class="card">
+            <div class="card-header"><h3>Extend Subscription</h3></div>
+            <div class="card-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="extend-username">Username</label>
+                        <input type="text" id="extend-username" placeholder="Enter username">
+                    </div>
+                    <div class="form-group">
+                        <label for="extend-subname">Subscription Name</label>
+                        <input type="text" id="extend-subname" placeholder="e.g. monthly">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="extend-expiry">Days to Add</label>
+                    <input type="number" id="extend-expiry" placeholder="e.g. 30">
+                </div>
+                <button class="btn btn-primary" onclick="extendUser(this)">Extend User</button>
+                <div id="result-extend" class="result-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== BAN / UNBAN ===== -->
+    <div class="section" id="sec-ban">
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-header"><h3>🚫 Ban User</h3></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="ban-user">Username</label>
+                        <input type="text" id="ban-user" placeholder="Enter username to ban">
+                    </div>
+                    <div class="form-group">
+                        <label for="ban-reason">Reason</label>
+                        <input type="text" id="ban-reason" placeholder="Enter ban reason">
+                    </div>
+                    <button class="btn btn-danger" onclick="banUser(this)">Ban User</button>
+                    <div id="result-banuser" class="result-box"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3>✅ Unban User</h3></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="unban-user">Username</label>
+                        <input type="text" id="unban-user" placeholder="Enter username to unban">
+                    </div>
+                    <button class="btn btn-success" onclick="unbanUser(this)">Unban User</button>
+                    <div id="result-unbanuser" class="result-box"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== DELETE USER ===== -->
+    <div class="section" id="sec-deluser">
+        <div class="card">
+            <div class="card-header"><h3>Delete User</h3></div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="deluser-username">Username</label>
+                    <input type="text" id="deluser-username" placeholder="Enter username to delete">
+                </div>
+                <button class="btn btn-danger" onclick="confirmDelUser()">Delete User</button>
+                <div id="result-deluser" class="result-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== LOOKUP USER ===== -->
+    <div class="section" id="sec-lookup">
+        <div class="card">
+            <div class="card-header"><h3>User Lookup</h3></div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="getuser-username">Username</label>
+                    <input type="text" id="getuser-username" placeholder="Enter username to look up">
+                </div>
+                <button class="btn btn-primary" onclick="getUser(this)">Look Up User</button>
+                <div id="result-getuser" class="result-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ALL USERS ===== -->
+    <div class="section" id="sec-allusers">
+        <div class="card">
+            <div class="card-header">
+                <h3>All Users</h3>
+                <button class="btn btn-outline btn-sm" onclick="getAllUsers()">⟳ Refresh</button>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-primary" onclick="getAllUsers()" id="btn-allusers" style="margin-bottom:8px">Fetch All Users</button>
+                <div class="btn-group" id="download-users-group" style="display:none;margin-bottom:12px">
+                    <button class="btn btn-success btn-sm" onclick="downloadUsers('json')">⬇ Download JSON</button>
+                    <button class="btn btn-success btn-sm" onclick="downloadUsers('csv')">⬇ Download CSV</button>
+                </div>
+                <div id="result-allusers" class="result-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ALL KEYS ===== -->
+    <div class="section" id="sec-allkeys">
+        <div class="card">
+            <div class="card-header">
+                <h3>All License Keys</h3>
+                <button class="btn btn-outline btn-sm" onclick="getAllKeys()">⟳ Refresh</button>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-primary" onclick="getAllKeys()" id="btn-allkeys" style="margin-bottom:8px">Fetch All Keys</button>
+                <div class="btn-group" id="download-keys-group" style="display:none;margin-bottom:12px">
+                    <button class="btn btn-success btn-sm" onclick="downloadKeys('json')">⬇ Download JSON</button>
+                    <button class="btn btn-success btn-sm" onclick="downloadKeys('csv')">⬇ Download CSV</button>
+                </div>
+                <div id="result-allkeys" class="result-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TEAM ===== -->
+    <div class="section" id="sec-team">
+        <div class="card">
+            <div class="card-header">
+                <h3>Resellers &amp; Managers</h3>
+                <button class="btn btn-outline btn-sm" onclick="getTeam()">⟳ Refresh</button>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-primary" onclick="getTeam()" id="btn-team" style="margin-bottom:8px">Fetch Team</button>
+                <div class="btn-group" id="download-team-group" style="display:none;margin-bottom:12px">
+                    <button class="btn btn-success btn-sm" onclick="downloadTeam('json')">⬇ Download JSON</button>
+                    <button class="btn btn-success btn-sm" onclick="downloadTeam('csv')">⬇ Download CSV</button>
+                </div>
+                <div id="result-team" class="result-box"></div>
+            </div>
+        </div>
+        <div class="card" style="margin-top:20px">
+            <div class="card-header"><h3>🔍 Team Member Details</h3></div>
+            <div class="card-body">
+                <p class="text-sm text-secondary mb-2">Look up a reseller or manager by username, or fetch full details for all team members at once.</p>
+                <div style="display:flex;gap:8px;margin-bottom:14px">
+                    <div style="flex:1">
+                        <label for="teammember-username">Username</label>
+                        <input type="text" id="teammember-username" placeholder="Enter reseller/manager username">
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="getTeamMember(this)">Get Member Details</button>
+                    <button class="btn btn-success" onclick="getAllTeamDetails(this)">Fetch Full Details (All)</button>
+                </div>
+                <div id="result-teammember" class="result-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== INVALIDATE HWID ===== -->
+    <div class="section" id="sec-hwid">
+        <div class="card">
+            <div class="card-header"><h3>Reset HWID</h3></div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="invalidatehw-user">Username</label>
+                    <input type="text" id="invalidatehw-user" placeholder="Enter username to reset HWID for">
+                </div>
+                <button class="btn btn-danger" onclick="invalidateHwid(this)">Reset HWID</button>
+                <div id="result-invalidatehw" class="result-box"></div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ===== Modal ===== -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal">
+        <h3 id="modal-title">Confirm Action</h3>
+        <p id="modal-message">Are you sure you want to proceed?</p>
+        <div class="btn-group">
+            <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+            <button class="btn btn-danger" id="modal-confirm-btn" onclick="closeModal()">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== Toast Container ===== -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+    // ===== Utility Functions =====
+    function getId() {
+        const val = document.getElementById('panel-id').value.trim();
+        return val || 'default';
+    }
+
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+    }
+
+    function closeSidebarOnMobile() {
+        if (window.innerWidth <= 768) {
+            document.getElementById('sidebar').classList.remove('open');
+        }
+    }
+
+    function switchSection(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('sec-' + id).classList.add('active');
+        document.querySelector(`.nav-item[data-section="${id}"]`).classList.add('active');
+        closeSidebarOnMobile();
+        const titles = {
+            dashboard: ['Dashboard', 'Overview of your KeyAuth seller account'],
+            config: ['Configuration', 'Manage your panel settings, seller key & webhook'],
+            activate: ['Activate License', 'Register a new user with a license key'],
+            add: ['Generate License Keys', 'Create new license keys for your application'],
+            delete: ['Delete License Key', 'Remove an existing license key'],
+            extend: ['Extend Subscription', 'Add more time to a user\'s subscription'],
+            ban: ['Ban / Unban User', 'Manage user bans'],
+            deluser: ['Delete User', 'Remove a user from your application'],
+            lookup: ['User Lookup', 'Search for user details'],
+            allusers: ['All Users', 'View all registered users'],
+            allkeys: ['All License Keys', 'View all generated keys'],
+            hwid: ['Invalidate HWID', 'Reset a user\'s hardware ID'],
+            team: ['Team', 'View resellers and managers']
+        };
+        const t = titles[id] || ['Section', ''];
+        document.getElementById('page-title').textContent = t[0];
+        document.getElementById('page-subtitle').textContent = t[1];
+    }
+
+    function toast(message, type) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'toast toast-' + type;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => { if (el.parentNode) el.remove(); }, 3500);
+    }
+
+    function formatTimestamps(text) {
+        if (typeof text !== 'string') return text;
+        const dateKeys = /("(?:createdate|lastlogin|expires|expiry|timestamp|date|gendate|usedon|注册时间|最后登录)":\s*)"?(\d{6,10})"?/gi;
+        return text.replace(dateKeys, (match, prefix, ts) => {
+            const val = parseInt(ts);
+            const d = new Date(val * 1000);
+            const year = d.getFullYear();
+            if (year > 2000 && year < 2100) {
+                return `${prefix}${ts}  (${d.toLocaleString()})`;
+            }
+            if (val < 10000000000) {
+                const keyName = prefix.replace(/[":\s]/g, '').toLowerCase();
+                if (keyName === 'expires' || keyName === 'expiry') {
+                    const days = Math.floor(val / 86400);
+                    const hours = Math.floor((val % 86400) / 3600);
+                    return `${prefix}${ts}  (${days}d ${hours}h)`;
+                }
+            }
+            return match;
+        });
+    }
+
+    function showResult(elementId, success, message) {
+        const el = document.getElementById(elementId);
+        el.className = 'result-box ' + (success ? 'success' : 'error');
+        el.textContent = formatTimestamps(message);
+        el.style.display = 'block';
+    }
+
+    function showInfo(elementId, message) {
+        const el = document.getElementById(elementId);
+        el.className = 'result-box info';
+        el.textContent = message;
+        el.style.display = 'block';
+    }
+
+    let modalCallback = null;
+    function openModal(title, message, callback) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-message').textContent = message;
+        document.getElementById('confirm-modal').classList.add('open');
+        modalCallback = callback;
+        document.getElementById('modal-confirm-btn').onclick = function() {
+            closeModal();
+            if (modalCallback) modalCallback();
+        };
+    }
+    function closeModal() {
+        document.getElementById('confirm-modal').classList.remove('open');
+        modalCallback = null;
+    }
+
+    async function apiCall(endpoint, params) {
+        const url = '/api/' + endpoint + '?' + new URLSearchParams({...params, id: getId()});
+        try {
+            const response = await fetch(url);
+            return await response.json();
+        } catch (err) {
+            return { success: false, message: 'Request failed: ' + err.message };
+        }
+    }
+
+    // ===== Dashboard =====
+    async function refreshDashboard() {
+        const id = getId();
+        if (!id || id === 'default') {
+            document.getElementById('cfg-id-dot').style.background = 'var(--orange)';
+            document.getElementById('cfg-id-text').textContent = 'ID: default (not configured)';
+        } else {
+            document.getElementById('cfg-id-dot').style.background = 'var(--green)';
+            document.getElementById('cfg-id-text').textContent = 'ID: ' + id;
+        }
+
+        const [skCheck, whCheck, keysRes, usersRes] = await Promise.all([
+            apiCall('checkseller', {}).catch(() => ({ set: false })),
+            apiCall('getlog', {}).catch(() => ({ webhook: null })),
+            apiCall('allkeys', {}).catch(() => ({ success: false })),
+            apiCall('allusers', {}).catch(() => ({ success: false }))
+        ]);
+
+        const hasSeller = skCheck.set;
+        document.getElementById('cfg-seller-dot').style.background = hasSeller ? 'var(--green)' : 'var(--red)';
+        document.getElementById('cfg-seller-text').textContent = hasSeller ? 'Seller Key: Set' : 'Seller Key: Not Set';
+
+        const hasWebhook = whCheck.webhook ? true : false;
+        document.getElementById('cfg-log-dot').style.background = hasWebhook ? 'var(--green)' : 'var(--red)';
+        document.getElementById('cfg-log-text').textContent = hasWebhook ? 'Webhook: Set' : 'Webhook: Not Set';
+
+        if (keysRes.success) {
+            const keys = keysRes.keys || [];
+            document.getElementById('stat-keys').textContent = Array.isArray(keys) ? keys.length : '—';
+        } else {
+            document.getElementById('stat-keys').textContent = '—';
+        }
+        if (usersRes.success) {
+            const users = usersRes.users || [];
+            document.getElementById('stat-users').textContent = Array.isArray(users) ? users.length : '—';
+        } else {
+            document.getElementById('stat-users').textContent = '—';
+        }
+        document.getElementById('stat-status').textContent = hasSeller ? 'Active' : 'Inactive';
+        document.getElementById('stat-api').textContent = hasSeller ? 'OK' : 'Error';
+    }
+
+    // ===== Set Seller =====
+    async function setSeller(btn) {
+        const sellerkey = document.getElementById('sellerkey').value;
+        if (!sellerkey) return showResult('result-setseller', false, 'Please enter a seller key');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Saving...';
+        const result = await apiCall('setseller', { sellerkey });
+        showResult('result-setseller', result.success, result.message);
+        btn.disabled = false; btn.textContent = 'Save Seller Key';
+        if (result.success) refreshDashboard();
+    }
+
+    // ===== Activate =====
+    async function activateLicense(btn) {
+        const username = document.getElementById('act-username').value;
+        const license = document.getElementById('act-license').value;
+        const password = document.getElementById('act-password').value;
+        if (!username || !license || !password) return showResult('result-activate', false, 'Please fill all fields');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Activating...';
+        const result = await apiCall('activate', { username, license, password });
+        const msg = result.message + (result.license ? '\nLicense: ' + result.license : '');
+        showResult('result-activate', result.success, msg);
+        if (result.success) toast('License activated for ' + username, 'success');
+        else toast(result.message, 'error');
+        btn.disabled = false; btn.textContent = 'Activate License';
+    }
+
+    // ===== Add Licenses =====
+    async function addLicenses(btn) {
+        const expiry = document.getElementById('add-expiry').value;
+        const level = document.getElementById('add-level').value;
+        const amount = document.getElementById('add-amount').value;
+        const licensemask = document.getElementById('add-mask').value;
+        if (!expiry || !level || !amount) return showResult('result-add', false, 'Please fill expiry, level, and amount');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Generating...';
+        const result = await apiCall('add', { expiry, level, amount, licensemask });
+        showResult('result-add', result.success, result.message);
+        if (result.success) toast('Keys generated successfully!', 'success');
+        else toast(result.message, 'error');
+        btn.disabled = false; btn.textContent = 'Generate Keys';
+    }
+
+    // ===== Delete License (with confirm) =====
+    function confirmDelete() {
+        const license = document.getElementById('del-license').value;
+        if (!license) return showResult('result-del', false, 'Please enter a license key');
+        openModal('Delete License Key', `Are you sure you want to delete key: ${license}?`, async function() {
+            const result = await apiCall('del', { license });
+            showResult('result-del', result.success, result.message);
+            if (result.success) toast('Key deleted successfully', 'success');
+            else toast(result.message, 'error');
+        });
+    }
+
+    // ===== Extend =====
+    async function extendUser(btn) {
+        const username = document.getElementById('extend-username').value;
+        const subname = document.getElementById('extend-subname').value;
+        const expiry = document.getElementById('extend-expiry').value;
+        if (!username || !subname || !expiry) return showResult('result-extend', false, 'Please fill all fields');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Extending...';
+        const result = await apiCall('extend', { username, subname, expiry });
+        showResult('result-extend', result.success, result.message);
+        if (result.success) toast('Subscription extended for ' + username, 'success');
+        else toast(result.message, 'error');
+        btn.disabled = false; btn.textContent = 'Extend User';
+    }
+
+    // ===== Ban =====
+    async function banUser(btn) {
+        const user = document.getElementById('ban-user').value;
+        const reason = document.getElementById('ban-reason').value;
+        if (!user || !reason) return showResult('result-banuser', false, 'Please fill all fields');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Banning...';
+        const result = await apiCall('banuser', { user, reason });
+        showResult('result-banuser', result.success, result.message);
+        if (result.success) toast(user + ' has been banned', 'success');
+        else toast(result.message, 'error');
+        btn.disabled = false; btn.textContent = 'Ban User';
+    }
+
+    // ===== Unban =====
+    async function unbanUser(btn) {
+        const user = document.getElementById('unban-user').value;
+        if (!user) return showResult('result-unbanuser', false, 'Please enter a username');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Unbanning...';
+        const result = await apiCall('unbanuser', { user });
+        showResult('result-unbanuser', result.success, result.message);
+        if (result.success) toast(user + ' has been unbanned', 'success');
+        else toast(result.message, 'error');
+        btn.disabled = false; btn.textContent = 'Unban User';
+    }
+
+    // ===== Delete User (with confirm) =====
+    function confirmDelUser() {
+        const username = document.getElementById('deluser-username').value;
+        if (!username) return showResult('result-deluser', false, 'Please enter a username');
+        openModal('Delete User', `Are you sure you want to delete user: ${username}?`, async function() {
+            const result = await apiCall('deluser', { username });
+            showResult('result-deluser', result.success, result.message);
+            if (result.success) toast('User ' + username + ' deleted', 'success');
+            else toast(result.message, 'error');
+        });
+    }
+
+    // ===== Get User =====
+    async function getUser(btn) {
+        const user = document.getElementById('getuser-username').value;
+        if (!user) return showResult('result-getuser', false, 'Please enter a username');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Searching...';
+        const result = await apiCall('getuser', { user });
+        if (result.success) {
+            showResult('result-getuser', true, JSON.stringify(result, null, 2));
+            toast('User ' + user + ' found', 'success');
+        } else {
+            let msg = result.message;
+            if (result.raw) msg += '\n\nRaw API response:\n' + JSON.stringify(result.raw, null, 2);
+            showResult('result-getuser', false, msg);
+            toast(result.message, 'error');
+        }
+        btn.disabled = false; btn.textContent = 'Look Up User';
+    }
+
+    // ===== Cached data for download =====
+    let _cachedUsers = null;
+    let _cachedKeys = null;
+    let _cachedTeam = null;
+
+    function downloadAsFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    function downloadUsers(format) {
+        if (!_cachedUsers) return toast('No user data. Fetch users first.', 'error');
+        const filename = 'users_' + new Date().toISOString().slice(0,10) + '.' + format;
+        if (format === 'json') {
+            downloadAsFile(filename, JSON.stringify(_cachedUsers, null, 2), 'application/json');
+        } else {
+            const headers = Object.keys(_cachedUsers[0] || {});
+            const csv = headers.join(',') + '\n' + _cachedUsers.map(u => headers.map(h => JSON.stringify(u[h] ?? '')).join(',')).join('\n');
+            downloadAsFile(filename, csv, 'text/csv');
+        }
+        toast('Downloaded ' + _cachedUsers.length + ' users as ' + format.toUpperCase(), 'success');
+    }
+
+    function downloadKeys(format) {
+        if (!_cachedKeys) return toast('No key data. Fetch keys first.', 'error');
+        const filename = 'keys_' + new Date().toISOString().slice(0,10) + '.' + format;
+        if (format === 'json') {
+            downloadAsFile(filename, JSON.stringify(_cachedKeys, null, 2), 'application/json');
+        } else {
+            const headers = Object.keys(_cachedKeys[0] || {});
+            const csv = headers.join(',') + '\n' + _cachedKeys.map(k => headers.map(h => JSON.stringify(k[h] ?? '')).join(',')).join('\n');
+            downloadAsFile(filename, csv, 'text/csv');
+        }
+        toast('Downloaded ' + _cachedKeys.length + ' keys as ' + format.toUpperCase(), 'success');
+    }
+
+    function downloadTeam(format) {
+        if (!_cachedTeam) return toast('No team data. Fetch team first.', 'error');
+        const data = { resellers: _cachedTeam.resellers || [], managers: _cachedTeam.managers || [] };
+        const filename = 'team_' + new Date().toISOString().slice(0,10) + '.' + format;
+        if (format === 'json') {
+            downloadAsFile(filename, JSON.stringify(data, null, 2), 'application/json');
+        } else {
+            let csv = 'type,';
+            const all = [];
+            for (const r of data.resellers) { all.push({ type: 'reseller', ...r }); }
+            for (const m of data.managers) { all.push({ type: 'manager', ...m }); }
+            const headers = Object.keys(all[0] || {});
+            csv = headers.join(',') + '\n' + all.map(row => headers.map(h => JSON.stringify(row[h] ?? '')).join(',')).join('\n');
+            downloadAsFile(filename, csv, 'text/csv');
+        }
+        toast('Downloaded ' + (data.resellers.length + data.managers.length) + ' members as ' + format.toUpperCase(), 'success');
+    }
+
+    async function getTeam() {
+        const btn = document.getElementById('btn-team');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Fetching...';
+        document.getElementById('download-team-group').style.display = 'none';
+        const result = await apiCall('team', {});
+        if (result.success) {
+            _cachedTeam = { resellers: result.resellers || [], managers: result.managers || [] };
+            const total = _cachedTeam.resellers.length + _cachedTeam.managers.length;
+            let text = 'Total Members: ' + total + '\n';
+            text += 'Resellers: ' + _cachedTeam.resellers.length + '\n';
+            text += 'Managers: ' + _cachedTeam.managers.length + '\n\n';
+            if (total > 0) {
+                text += JSON.stringify({ resellers: _cachedTeam.resellers, managers: _cachedTeam.managers }, null, 2);
+            } else {
+                text += 'No resellers or managers found.';
+            }
+            showResult('result-team', true, text);
+            if (total > 0) document.getElementById('download-team-group').style.display = 'flex';
+            toast('Fetched ' + total + ' team members', 'success');
+        } else {
+            showResult('result-team', false, result.message);
+            toast(result.message, 'error');
+        }
+        btn.disabled = false; btn.textContent = 'Fetch Team';
+    }
+
+    async function getTeamMember(btn) {
+        const username = document.getElementById('teammember-username').value;
+        if (!username) return showResult('result-teammember', false, 'Please enter a username');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Searching...';
+        const result = await apiCall('teammember', { username });
+        if (result.success) {
+            showResult('result-teammember', true, JSON.stringify(result, null, 2));
+            toast('Member ' + username + ' found', 'success');
+        } else {
+            showResult('result-teammember', false, result.message);
+            toast(result.message, 'error');
+        }
+        btn.disabled = false; btn.textContent = 'Get Member Details';
+    }
+
+    async function getAllTeamDetails(btn) {
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Fetching all details...';
+        toast('Fetching detailed info for all team members...', 'info');
+        const result = await apiCall('teamdetail', {});
+        if (result.success) {
+            showResult('result-teammember', true, JSON.stringify(result, null, 2));
+            toast('Fetched details for ' + result.total + ' members', 'success');
+        } else {
+            showResult('result-teammember', false, result.message);
+            toast(result.message, 'error');
+        }
+        btn.disabled = false; btn.textContent = 'Fetch Full Details (All)';
+    }
+
+    // ===== All Users =====
+    async function getAllUsers() {
+        const btn = document.getElementById('btn-allusers');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Fetching...';
+        document.getElementById('download-users-group').style.display = 'none';
+        const result = await apiCall('allusers', {});
+        if (result.success) {
+            const users = result.users || [];
+            _cachedUsers = Array.isArray(users) ? users : [];
+            let text = 'Total Users: ' + (_cachedUsers.length) + '\n\n';
+            if (_cachedUsers.length > 0) {
+                text += JSON.stringify(_cachedUsers.slice(0, 100), null, 2);
+                if (_cachedUsers.length > 100) text += '\n\n... and ' + (_cachedUsers.length - 100) + ' more';
+            } else {
+                text += 'No users found.';
+            }
+            showResult('result-allusers', true, text);
+            if (_cachedUsers.length > 0) document.getElementById('download-users-group').style.display = 'flex';
+            toast('Fetched ' + _cachedUsers.length + ' users', 'success');
+        } else {
+            showResult('result-allusers', false, result.message);
+            toast(result.message, 'error');
+        }
+        btn.disabled = false; btn.textContent = 'Fetch All Users';
+    }
+
+    // ===== All Keys =====
+    async function getAllKeys() {
+        const btn = document.getElementById('btn-allkeys');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Fetching...';
+        document.getElementById('download-keys-group').style.display = 'none';
+        const result = await apiCall('allkeys', {});
+        if (result.success) {
+            const keys = result.keys || [];
+            _cachedKeys = Array.isArray(keys) ? keys : [];
+            let text = 'Total Keys: ' + (_cachedKeys.length) + '\n\n';
+            if (_cachedKeys.length > 0) {
+                text += JSON.stringify(_cachedKeys.slice(0, 100), null, 2);
+                if (_cachedKeys.length > 100) text += '\n\n... and ' + (_cachedKeys.length - 100) + ' more';
+            } else {
+                text += 'No keys found.';
+            }
+            showResult('result-allkeys', true, text);
+            if (_cachedKeys.length > 0) document.getElementById('download-keys-group').style.display = 'flex';
+            toast('Fetched ' + _cachedKeys.length + ' keys', 'success');
+        } else {
+            showResult('result-allkeys', false, result.message);
+            toast(result.message, 'error');
+        }
+        btn.disabled = false; btn.textContent = 'Fetch All Keys';
+    }
+
+    // ===== Invalidate HWID =====
+    async function invalidateHwid(btn) {
+        const user = document.getElementById('invalidatehw-user').value;
+        if (!user) return showResult('result-invalidatehw', false, 'Please enter a username');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Invalidating...';
+        const result = await apiCall('invalidatehw', { user });
+        showResult('result-invalidatehw', result.success, result.message);
+        if (result.success) toast('HWID invalidated for ' + user, 'success');
+        else toast(result.message, 'error');
+        btn.disabled = false; btn.textContent = 'Invalidate HWID';
+    }
+
+    // ===== Webhook =====
+    async function setWebhook() {
+        const webhook = document.getElementById('log-webhook').value;
+        if (!webhook) return showResult('result-log', false, 'Please enter a webhook URL');
+        const result = await apiCall('setlog', { webhook });
+        showResult('result-log', result.success, result.message);
+        if (result.success) { toast('Webhook set successfully', 'success'); refreshDashboard(); }
+        else toast(result.message, 'error');
+    }
+
+    async function getWebhook() {
+        const result = await apiCall('getlog', {});
+        if (result.success && result.webhook) {
+            showResult('result-log', true, 'Current webhook: ' + result.webhook);
+        } else {
+            showInfo('result-log', 'No webhook set');
+        }
+    }
+
+    // ===== Persist fields to localStorage =====
+    function saveToLocal() {
+        try {
+            localStorage.setItem('ka_panel_id', document.getElementById('panel-id').value);
+            localStorage.setItem('ka_sellerkey', document.getElementById('sellerkey').value);
+            localStorage.setItem('ka_webhook', document.getElementById('log-webhook').value);
+            localStorage.setItem('ka_mask', document.getElementById('add-mask-config').value);
+        } catch(e) {}
+    }
+
+    function loadFromLocal() {
+        try {
+            const id = localStorage.getItem('ka_panel_id');
+            const sk = localStorage.getItem('ka_sellerkey');
+            const wh = localStorage.getItem('ka_webhook');
+            const mk = localStorage.getItem('ka_mask');
+            if (id) document.getElementById('panel-id').value = id;
+            if (sk) document.getElementById('sellerkey').value = sk;
+            if (wh) document.getElementById('log-webhook').value = wh;
+            if (mk) document.getElementById('add-mask-config').value = mk;
+        } catch(e) {}
+    }
+
+    // Auto-save fields on input
+    document.addEventListener('input', function(e) {
+        const targets = ['panel-id', 'sellerkey', 'log-webhook', 'add-mask-config'];
+        if (targets.includes(e.target.id)) saveToLocal();
+    });
+
+    // ===== Save Mask =====
+    function saveMask() {
+        const mask = document.getElementById('add-mask-config').value;
+        if (!mask) return showResult('result-mask', false, 'Please enter a mask');
+        showResult('result-mask', true, 'Mask saved locally. It will be used when generating keys.');
+        toast('License mask saved', 'success');
+        saveToLocal();
+    }
+
+    // ===== Init =====
+    document.addEventListener('DOMContentLoaded', function() {
+        loadFromLocal();
+        refreshDashboard();
+        document.getElementById('panel-id').addEventListener('input', refreshDashboard);
+    });
+
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('modal-overlay')) closeModal();
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeModal();
+    });
+</script>
+</body>
+</html>
